@@ -52,6 +52,7 @@ set(SPDLOG_UTESTS_SOURCES
     test_bin_to_hex.cpp
     test_ringbuffer.cpp
     test_timezone.cpp
+    test_business_logger.cpp
 )
 
 if(NOT SPDLOG_NO_EXCEPTIONS)
@@ -72,6 +73,10 @@ function(spdlog_prepare_test test_target spdlog_lib)
         target_link_libraries(${test_target} PRIVATE ${systemd_LIBRARIES})
     endif()
     target_link_libraries(${test_target} PRIVATE Catch2::Catch2WithMain)
+    # Fix for Windows: _dupenv_s requires msvcrt
+    if(WIN32)
+        target_link_libraries(${test_target} PRIVATE msvcrt)
+    endif()
     if(SPDLOG_SANITIZE_ADDRESS)
         spdlog_enable_addr_sanitizer(${test_target})
     elseif(SPDLOG_SANITIZE_THREAD)
@@ -89,4 +94,11 @@ endif()
 # The header-only library version tests
 if(SPDLOG_BUILD_TESTS_HO OR SPDLOG_BUILD_ALL)
     spdlog_prepare_test(spdlog-utests-ho spdlog::spdlog_header_only)
+endif()
+
+# Standalone business logger test (no Catch2 dependency)
+add_executable(business_logger_standalone_test business_logger_standalone_test.cpp)
+target_link_libraries(business_logger_standalone_test PRIVATE spdlog::spdlog)
+if(WIN32)
+    target_link_libraries(business_logger_standalone_test PRIVATE msvcrt)
 endif()
